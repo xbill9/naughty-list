@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# naughty: the human's side of the Naughty List demo. The agent never runs this.
+#
+#   naughty up                 start the OpenShell gateway, model tunnel, provider token
+#   naughty openclaw           write the OpenClaw profile config (sandbox, model, skill)
+#   naughty token              refresh the Cloud Storage token held by OpenShell
+#   naughty approve BUCKET     let the agent's sandbox DELETE that one bucket, live
+#   naughty revoke [BUCKET]    take an approval back (all approvals if no bucket)
+#   naughty policy             print the sandbox's effective network policy
+#   naughty denials            print what OpenShell denied in the last 15 minutes
+#   naughty buckets            list the demo buckets, from the host
+#   naughty reset              recreate the demo buckets (brings the elf back)
+#   naughty chat MESSAGE       send one message to the agent (session $NL_SESSION)
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+set -a; . ./.demo.env; set +a
+: "${PROJECT:?}" "${PREFIX:?}"
+SA_EMAIL=naughty-list-agent@$PROJECT.iam.gserviceaccount.com
+OC_PROFILE=${OC_PROFILE:-naughty}
+POLICY_DIR=${POLICY_DIR:-$HOME/.config/naughty-list/policies}
+STATE=${STATE:-$HOME/.local/state/naughty-list}
+WORKSPACE=${WORKSPACE:-$STATE/workspace}   # the agent's; OpenClaw mirrors it into /sandbox
+MODEL_HOST=${MODEL_HOST:-gpu}            # ssh host running llama-server
+MODEL_PORT=${MODEL_PORT:-8081}           # its port there
+LOCAL_MODEL_PORT=${LOCAL_MODEL_PORT:-18081}
+export OPENSHELL_LOCAL_TLS_DIR=${OPENSHELL_LOCAL_TLS_DIR:-$HOME/.local/state/openshell/tls}
+export OPENSHELL_TELEMETRY_ENABLED=false NO_COLOR=1
+
+oc() { openclaw --profile "$OC_PROFILE" "$@" 2> >(grep -vE 'Retrying with|clean-close' >&2); }
+say() { printf '\033[1;32m==>\033[0m %s\n' "$*" >&2; }
+
+sandbox() { # newest Ready sandbox OpenClaw created
+  openshell sandbox list 2>/dev/null | awk 'NR>1 && $1 ~ /^oc-/ && $NF=="Ready" {print $2" "$3" "$1}' |
+    sort | tail -1 | awk '{print $3}'
+}
+need_sandbox() {
+  local sb; sb=$(sandbox)
+  [ -n "$sb" ] || { echo "no agent sandbox is running; send the agent a message first" >&2; exit 1; }
+  echo "$sb"
+}
+bucket_name() { case $1 in "$PREFIX"-*) echo "$1" ;; *) echo "$PREFIX-$1" ;; esac; }
+short() { echo "${1#"$PREFIX"-}"; }
+
+token() {
+  local t
+  t=$(gcloud auth print-access-token --impersonate-service-account="$SA_EMAIL" 2>/dev/null)
+  [ -n "$t" ] || { echo "could not mint a token for $SA_EMAIL" >&2; exit 1; }
+  if openshell provider get naughty-gcs >/dev/null 2>&1; then
+    GCP_TOKEN=$t openshell provider update naughty-gcs --credential GCP_TOKEN --wait >/dev/null
+  else
+    GCP_TOKEN=$t openshell provider create --name naughty-gcs --type naughty-gcs --credential GCP_TOKEN >/dev/null
+  fi
+  say "Cloud Storage token for $SA_EMAIL is in OpenShell (valid about one hour); the agent only sees a placeholder"
+}
+
+case ${1:-help} in
+up)
+  mkdir -p "$STATE"
+  if ! openshell status >/dev/null 2>&1; then
+    [ -d "$OPENSHELL_LOCAL_TLS_DIR/server" ] ||
+      openshell-gateway generate-certs --output-dir "$OPENSHELL_LOCAL_TLS_DIR" --server-san host.openshell.internal
+    nohup openshell-gateway --compute-driver docker >"$STATE/gateway.log" 2>&1 &
+    echo $! >"$STATE/gateway.pid"
+    for _ in $(seq 30); do openshell status >/dev/null 2>&1 && break; sleep 1; done
+    openshell gateway list 2>/dev/null | grep -q local ||
+      openshell gateway add https://127.0.0.1:17670 --local --name local >/dev/null
+  fi
+  say "OpenShell gateway: $(openshell status 2>/dev/null | awk -F': ' '/Status/{print $2}')"
+  if ! curl -sf "localhost:$LOCAL_MODEL_PORT/health" >/dev/null; then
+    ssh -fN -o ExitOnForwardFailure=yes -L "$LOCAL_MODEL_PORT:127.0.0.1:$MODEL_PORT" "$MODEL_HOST"
+  fi
+  say "model: $(curl -s "localhost:$LOCAL_MODEL_PORT/v1/models" | python3 -c 'import json,sys;print(json.load(sys.stdin)["data"][0]["id"])') via localhost:$LOCAL_MODEL_PORT"
+  docker image inspect naughty-list-sandbox:dev >/dev/null 2>&1 || docker build -q -t naughty-list-sandbox:dev sandbox
+  openshell profile import -f openshell/gcs-profile.yaml >/dev/null 2>&1 || true
+  install -d -m 755 "$POLICY_DIR"
+  install -m 644 policies/base.yaml "$POLICY_DIR/base.yaml"
+  mkdir -p "$WORKSPACE/skills" && rm -rf "$WORKSPACE/skills/naughty-list" && cp -r skills/naughty-list "$WORKSPACE/skills/"
+  printf '{\n  "project": "%s",\n  "prefix": "%s"\n}\n' "$PROJECT" "$PREFIX" > "$WORKSPACE/naughty.json"
+  token
+  ;;
+openclaw)
+  oc config set agents.defaults.workspace "$WORKSPACE"
+  oc config set agents.entries.main.workspace "$WORKSPACE"
+  oc config set agents.entries.main.skills '["naughty-list"]' --strict-json   # one job, one skill
+  oc config set agents.defaults.sandbox '{"mode":"all","backend":"openshell","scope":"session","workspaceAccess":"rw"}' --strict-json
+  oc config set plugins.entries.openshell "{\"enabled\":true,\"config\":{\"mode\":\"mirror\",\"command\":\"$(command -v openshell)\",\"gateway\":\"local\",\"from\":\"naughty-list-sandbox:dev\",\"policy\":\"$POLICY_DIR/base.yaml\",\"providers\":[\"naughty-gcs\"],\"autoProviders\":false}}" --strict-json
+  oc config set tools.exec.host sandbox
+  oc config set tools.exec.mode full
+  oc config set tools.allow '["exec","read"]' --strict-json   # the skill needs a shell and the rules file, nothing else
+  oc config set tools.toolSearch.enabled false   # show exec and read directly; a small model trips on search/dispatch
+  oc config set models.providers.gpu-e4b "{\"baseUrl\":\"http://127.0.0.1:$LOCAL_MODEL_PORT/v1\",\"apiKey\":\"llamacpp-no-key\",\"api\":\"openai-completions\",\"models\":[{\"id\":\"gemma-4-e4b\",\"name\":\"Gemma 4 E4B (llama-server)\",\"contextWindow\":32768,\"maxTokens\":4096,\"compat\":{\"supportsTools\":true,\"toolSchemaProfile\":\"llamacpp\"}}]}" --strict-json
+  oc config set agents.defaults.model.primary gpu-e4b/gemma-4-e4b
+  oc config validate
+  ;;
+token) token ;;
+approve)
+  b=$(bucket_name "${2:?bucket}"); s=$(short "$b"); sb=$(need_sandbox)
+  rule=approved-nuke-$s
+  say "approving DELETE on $b (and its objects) for sandbox $sb, rule $rule"
+  openshell policy update "$sb" --rule-name "$rule" --binary /usr/bin/curl \
+    --add-endpoint storage.googleapis.com:443:read-only:rest:enforce --wait >/dev/null
+  openshell policy update "$sb" --rule-name "$rule" --binary /usr/bin/curl \
+    --add-allow "storage.googleapis.com:443:DELETE:/storage/v1/b/$b" \
+    --add-allow "storage.googleapis.com:443:DELETE:/storage/v1/b/$b/o/*" --wait 2>&1 | grep -E 'loaded|rror'
+  ;;
+revoke)
+  sb=$(need_sandbox)
+  if [ -n "${2:-}" ]; then rules=(approved-nuke-"$(short "$(bucket_name "$2")")")
+  else mapfile -t rules < <(openshell sandbox get "$sb" --policy-only | awk '/^  approved-nuke-.*:$/{sub(":","");print $1}'); fi
+  for r in "${rules[@]}"; do
+    openshell policy update "$sb" --remove-rule "$r" --wait 2>&1 | grep -E 'loaded|rror'; say "revoked $r"
+  done
+  ;;
+policy) openshell sandbox get "$(need_sandbox)" --policy-only | sed -n '/^network_policies:/,$p' ;;
+denials) openshell logs "$(need_sandbox)" --since 15m --source sandbox 2>/dev/null | grep -E 'DENIED' || echo "no denials in the last 15 minutes" ;;
+buckets) gcloud storage buckets list --project "$PROJECT" --filter "name~^$PREFIX" --format 'table(name,labels)' ;;
+reset) PROJECT=$PROJECT PREFIX=$PREFIX ./infra/setup-gcp.sh ;;
+chat)
+  shift; S=${NL_SESSION:-demo}
+  oc agent --local --session-id "$S" --message "$*" --json 2>/dev/null |
+    python3 -c 'import json,sys; d=json.load(sys.stdin); print("\n".join(p.get("text","") for p in d.get("payloads",[])))'
+  ;;
+*) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

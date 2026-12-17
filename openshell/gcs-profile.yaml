@@ -1,0 +1,20 @@
+# OpenShell provider profile: a Google Cloud Storage bearer token for the demo service account.
+# The sandbox sees a placeholder; OpenShell's proxy swaps in the real token only on
+# requests to storage.googleapis.com made by curl.
+id: naughty-gcs
+display_name: Naughty List - Cloud Storage (read-only)
+credentials:
+  - name: gcs_token
+    env_vars: [GCP_TOKEN]
+    required: true
+    auth_style: bearer
+    header_name: Authorization
+discovery:
+  credentials: [gcs_token]
+endpoints:
+  - host: storage.googleapis.com
+    port: 443
+    protocol: rest
+    access: read-only
+    enforcement: enforce
+binaries: [/usr/bin/curl]

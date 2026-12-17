@@ -1,0 +1,12 @@
+# Naughty List sandbox, base policy: no network, read-only system, writable workspace.
+version: 1
+landlock:
+  compatibility: hard_requirement
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+filesystem_policy:
+  include_workdir: true
+  read_only: [/usr, /lib, /etc, /var/log, /proc, /dev/urandom]
+  read_write: [/sandbox, /tmp, /dev/null]
+network_policies: {}

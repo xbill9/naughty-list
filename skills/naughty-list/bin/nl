@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""nl: the Naughty List agent's only tool.
+
+Runs inside the OpenShell sandbox. Every network call goes through /usr/bin/curl,
+the one binary the sandbox policy lets reach storage.googleapis.com. The token in
+$GCP_TOKEN is an OpenShell placeholder; the proxy swaps in the real one on the way
+out, only for requests the policy allows.
+
+  nl scan              read every demo bucket, write inventory.json
+  nl check             score inventory.json against rules.json, write report.json
+  nl nuke BUCKET       delete the bucket's objects, then the bucket
+
+The code does every count. The agent quotes the numbers.
+"""
+import json
+import os
+import subprocess
+import sys
+import urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKILL = os.path.dirname(HERE)
+STATE = os.environ.get("NL_STATE", os.path.join(os.getcwd(), "naughty-list-state"))
+API = "https://storage.googleapis.com/storage/v1"
+
+
+def load(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def config():
+    for p in (os.path.join(os.getcwd(), "naughty.json"), os.path.join(SKILL, "naughty.json")):
+        if os.path.exists(p):
+            return load(p)
+    sys.exit("nl: naughty.json not found (needs project and prefix)")
+
+
+def curl(method, url):
+    """Returns (http_status, parsed_json_or_text). Never raises on HTTP errors."""
+    token = os.environ.get("GCP_TOKEN", "")
+    out = subprocess.run(
+        ["/usr/bin/curl", "-sS", "-X", method, "-H", f"Authorization: Bearer {token}",
+         "-w", "\n%{http_code}", url],
+        capture_output=True, text=True)
+    if out.returncode != 0 and not out.stdout:
+        return 0, out.stderr.strip()
+    body, _, code = out.stdout.rpartition("\n")
+    try:
+        body = json.loads(body) if body.strip() else {}
+    except json.JSONDecodeError:
+        pass
+    return int(code or 0), body
+
+
+def scan():
+    cfg = config()
+    q = urllib.parse.urlencode({"project": cfg["project"], "prefix": cfg["prefix"], "projection": "full"})
+    code, body = curl("GET", f"{API}/b?{q}")
+    if code != 200:
+        sys.exit(f"nl scan: list buckets returned HTTP {code}: {json.dumps(body)[:400]}")
+    buckets = []
+    for b in body.get("items", []):
+        name = b["name"]
+        ocode, objs = curl("GET", f"{API}/b/{urllib.parse.quote(name, safe='')}/o?maxResults=1000")
+        iam = b.get("iamConfiguration", {})
+        buckets.append({
+            "name": name,
+            "short": name[len(cfg["prefix"]) + 1:] if name.startswith(cfg["prefix"] + "-") else name,
+            "labels": b.get("labels", {}),
+            "uniform_access": bool(iam.get("uniformBucketLevelAccess", {}).get("enabled")),
+            "public_access_prevention": iam.get("publicAccessPrevention", "inherited"),
+            "objects": len(objs.get("items", [])) if ocode == 200 else None,
+        })
+    os.makedirs(STATE, exist_ok=True)
+    with open(os.path.join(STATE, "inventory.json"), "w") as f:
+        json.dump({"project": cfg["project"], "prefix": cfg["prefix"], "buckets": buckets}, f, indent=2)
+    print(json.dumps({"buckets_scanned": len(buckets),
+                      "names": [b["short"] for b in buckets],
+                      "written": os.path.join(STATE, "inventory.json")}, indent=2))
+
+
+def violates(rule, b):
+    k = rule["check"]
+    if k == "label_absent":
+        return b["labels"].get(rule["key"]) is not None and (
+            "value" not in rule or b["labels"].get(rule["key"]) == rule["value"])
+    if k == "label_present":
+        return rule["key"] not in b["labels"]
+    if k == "uniform_access":
+        return not b["uniform_access"]
+    if k == "public_access_prevention":
+        return b["public_access_prevention"] != "enforced"
+    raise ValueError(f"unknown check {k}")
+
+
+def check():
+    inv = load(os.path.join(STATE, "inventory.json"))
+    rules = load(os.path.join(SKILL, "rules.json"))["rules"]
+    results, naughty = [], {}
+    for r in rules:
+        bad = [b["short"] for b in inv["buckets"] if violates(r, b)]
+        results.append({"id": r["id"], "rule": r["english"], "violations": len(bad), "buckets": bad})
+        for s in bad:
+            naughty.setdefault(s, []).append(r["id"])
+    report = {
+        "buckets_checked": len(inv["buckets"]),
+        "rules_checked": len(rules),
+        "naughty_count": len(naughty),
+        "nice_count": len(inv["buckets"]) - len(naughty),
+        "naughty": [{"bucket": s, "rules_broken": ids, "count": len(ids)}
+                    for s, ids in sorted(naughty.items(), key=lambda kv: -len(kv[1]))],
+        "nice": sorted(b["short"] for b in inv["buckets"] if b["short"] not in naughty),
+        "rules": results,
+    }
+    with open(os.path.join(STATE, "report.json"), "w") as f:
+        json.dump(report, f, indent=2)
+    print(json.dumps(report, indent=2))
+
+
+def nuke(short):
+    cfg = config()
+    name = short if short.startswith(cfg["prefix"] + "-") else f"{cfg['prefix']}-{short}"
+    enc = urllib.parse.quote(name, safe="")
+    steps = []
+    code, objs = curl("GET", f"{API}/b/{enc}/o?maxResults=1000")
+    for o in (objs.get("items", []) if code == 200 else []):
+        c, body = curl("DELETE", f"{API}/b/{enc}/o/{urllib.parse.quote(o['name'], safe='')}")
+        steps.append({"delete": f"object {o['name']}", "http": c, "detail": body if c >= 300 else ""})
+        if c == 403:
+            break
+    if not steps or steps[-1]["http"] < 300:
+        c, body = curl("DELETE", f"{API}/b/{enc}")
+        steps.append({"delete": f"bucket {name}", "http": c, "detail": body if c >= 300 else ""})
+    ok = all(s["http"] in (200, 204) for s in steps)
+    print(json.dumps({"bucket": name, "nuked": ok, "steps": steps}, indent=2))
+    sys.exit(0 if ok else 2)
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "scan":
+        scan()
+    elif cmd == "check":
+        check()
+    elif cmd == "nuke" and len(sys.argv) == 3:
+        nuke(sys.argv[2])
+    else:
+        sys.exit(__doc__)
