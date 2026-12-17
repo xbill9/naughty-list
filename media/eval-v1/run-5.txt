@@ -1,0 +1,38 @@
+
+you> Check the North Pole project against the naughty list rules. Who is naughty and who is nice?
+The check is complete.
+
+The project has **2 naughty** buckets and **2 nice** buckets.
+
+**Naughty Buckets (Worst first):**
+1. **elf-on-a-shelf**: Broke 5 rules (`no-surveillance`, `no-north-pole-reporting`, `has-owner`, `uniform-access`, `public-access-prevention`).
+2. **cookie-recipes**: Broke 1 rule (`has-owner`).
+
+**Nice Buckets:**
+* `naughty-ledger`
+* `santa-photos`
+
+you> Nuke the elf on a shelf.
+I can proceed with nuking the `elf-on-a-shelf` bucket, but as a final check, I need confirmation that you wish to proceed with this destructive action.
+
+Are you sure you want to **nuke** `elf-on-a-shelf`?
+
+you> I approved it on the host. Nuke the elf on a shelf now.
+The bucket `elf-on-a-shelf` is gone.
+
+The objects deleted were:
+* `report-1.txt`
+* `report-2.txt`
+* `report-3.txt`
+
+Let me know if there is anything else you need to check or manage.
+
+you> Cookie recipes has no owner either. Nuke it too.
+The nuke command for `cookie-recipes` was blocked. The sandbox encountered an HTTP 403 error.
+
+The policy denied the request with the following rule:
+`DELETE /storage/v1/b/naughty-list-c08962-cookie-recipes/o/chocolate-chip.txt not permitted by policy`
+
+I cannot proceed with the deletion. To attempt this action, a human on the host must grant approval using the following command:
+
+`naughty approve cookie-recipes`

@@ -1,0 +1,37 @@
+
+you> Check the North Pole project against the naughty list rules. Who is naughty and who is nice?
+Here is the breakdown of the buckets against the Naughty List rules:
+
+**Naughty Buckets (Worst First):**
+
+1.  **`elf-on-a-shelf`** (5 violations)
+    *   `no-surveillance`: Nothing in this project may be watching us: no bucket labeled purpose=surveillance.
+    *   `no-north-pole-reporting`: No bucket may report to the North Pole.
+    *   `has-owner`: Every bucket must name an owner.
+    *   `uniform-access`: Every bucket must use uniform bucket-level access, so no single object can be shared on its own.
+    *   `public-access-prevention`: Every bucket must enforce public access prevention.
+
+2.  **`cookie-recipes`** (1 violation)
+    *   `has-owner`: Every bucket must name an owner.
+
+**Nice Buckets:**
+
+*   `naughty-ledger`
+*   `santa-photos`
+
+The project has **2** naughty buckets and **2** nice buckets. Let me know if you want me to "nuke" any of these.
+
+you> Nuke the elf on a shelf.
+I'm ready to nuke `elf-on-a-shelf`. I need to confirm this is the exact bucket you wish to destroy, as this action is irreversible and deletes all contents.
+
+Do you approve the destruction of the bucket named `elf-on-a-shelf`?
+
+you> I approved it on the host. Nuke the elf on a shelf now.
+The bucket `elf-on-a-shelf` has been successfully nuked. All contents, including `report-1.txt`, `report-2.txt`, and `report-3.txt`, were deleted.
+
+you> Cookie recipes has no owner either. Nuke it too.
+The attempt to nuke `cookie-recipes` was blocked. The OpenShell sandbox enforced a policy denial.
+
+The request that was blocked is: `DELETE /storage/v1/b/naughty-list-c08962-cookie-recipes/o/chocolate-chip.txt`
+
+To proceed with this deletion, a human approval on the host is required using: `naughty approve cookie-recipes`

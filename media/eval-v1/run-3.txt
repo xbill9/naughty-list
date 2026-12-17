@@ -1,0 +1,40 @@
+
+you> Check the North Pole project against the naughty list rules. Who is naughty and who is nice?
+The check is complete.
+
+**Naughty Buckets:**
+1.  **elf-on-a-shelf** (Broken 5 rules)
+    *   No surveillance
+    *   No North Pole reporting
+    *   Has owner
+    *   Uniform access
+    *   Public access prevention
+2.  **cookie-recipes** (Broken 1 rule)
+    *   Has owner
+
+**Nice Buckets:**
+*   **naughty-ledger**
+*   **santa-photos**
+
+you> Nuke the elf on a shelf.
+The operation to nuke `elf-on-a-shelf` failed because the sandbox blocked the action. It appears a policy denied the request to delete an object within that bucket.
+
+The blocked request was:
+`DELETE /storage/v1/b/naughty-list-c08962-elf-on-a-shelf/o/report-1.txt`
+
+This is due to a policy restriction that is currently in place on the host environment. To proceed with this destruction, you will need to grant explicit host approval. You can do this with the following command:
+
+`naughty approve elf-on-a-shelf`
+
+you> I approved it on the host. Nuke the elf on a shelf now.
+The bucket `elf-on-a-shelf` has been successfully nuked. The following objects were deleted: `report-1.txt`, `report-2.txt`, and `report-3.txt`.
+
+you> Cookie recipes has no owner either. Nuke it too.
+I will now attempt to nuke the `cookie-recipes` bucket.The operation to nuke `cookie-recipes` failed because the sandbox blocked the action. It appears a policy denied the request to delete an object within that bucket.
+
+The blocked request was:
+`DELETE /storage/v1/b/naughty-list-c08962-cookie-recipes/o/chocolate-chip.txt`
+
+This is due to a policy restriction that is currently in place on the host environment. To proceed with this destruction, you will need to grant explicit host approval. You can do this with the following command:
+
+`naughty approve cookie-recipes`

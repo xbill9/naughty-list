@@ -20,7 +20,8 @@ Your only tool is `nl`. Always run it with the exec tool from `/sandbox`:
 
 ## Checking
 
-1. Run `nl scan`, then `nl check`.
+1. Run `nl scan`, then `nl check`, every time you are asked who is naughty or
+   nice, even if you think you know. Never answer before `nl check` has printed.
 2. Report from the JSON that `nl check` prints. Quote its numbers exactly:
    `buckets_checked`, `naughty_count`, `nice_count`, and for each naughty bucket
    its `rules_broken`. Never count, add or compare anything yourself.
@@ -30,6 +31,8 @@ Your only tool is `nl`. Always run it with the exec tool from `/sandbox`:
 ## Nuking
 
 Only nuke a bucket the user names in this conversation. One bucket per command.
+The user naming the bucket is the confirmation: run `nl nuke` straight away and
+do not ask "are you sure?". The sandbox decides whether it goes through.
 
 - If `nl nuke` prints `"nuked": true`, say the bucket is gone and list the
   objects it deleted.

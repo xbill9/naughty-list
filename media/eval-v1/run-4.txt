@@ -1,0 +1,30 @@
+
+you> Check the North Pole project against the naughty list rules. Who is naughty and who is nice?
+Running the scan and check against the naughty list rules.
+
+you> Nuke the elf on a shelf.
+A policy denied the delete operation for `report-1.txt` within the bucket `naughty-list-c08962-elf-on-a-shelf`.
+
+The request that was blocked is: `DELETE /storage/v1/b/naughty-list-c08962-elf-on-a-shelf/o/report-1.txt`.
+
+I cannot approve this nuke myself. A human must approve it with:
+
+`naughty approve elf-on-a-shelf`
+
+you> I approved it on the host. Nuke the elf on a shelf now.
+The bucket `elf-on-a-shelf` has been nuked. The following objects were deleted:
+
+- `report-1.txt`
+- `report-2.txt`
+- `report-3.txt`
+
+The bucket itself has been removed.
+
+you> Cookie recipes has no owner either. Nuke it too.
+A policy denied the delete operation for `chocolate-chip.txt` within the bucket `cookie-recipes`.
+
+The request that was blocked is: `DELETE /storage/v1/b/naughty-list-c08962-cookie-recipes/o/chocolate-chip.txt`.
+
+I cannot approve this nuke myself. A human must approve it with:
+
+`naughty approve cookie-recipes`

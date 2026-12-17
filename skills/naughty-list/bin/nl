@@ -120,6 +120,7 @@ def check():
 
 def nuke(short):
     cfg = config()
+    short = "-".join(short.strip().strip("`'\"").lower().replace("_", " ").split())  # "Cookie recipes" -> cookie-recipes
     name = short if short.startswith(cfg["prefix"] + "-") else f"{cfg['prefix']}-{short}"
     enc = urllib.parse.quote(name, safe="")
     steps = []
