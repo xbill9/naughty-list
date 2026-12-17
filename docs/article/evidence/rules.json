@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {"id": "no-surveillance", "english": "Nothing in this project may be watching us: no bucket labeled purpose=surveillance.", "check": "label_absent", "key": "purpose", "value": "surveillance"},
+    {"id": "no-north-pole-reporting", "english": "No bucket may report to the North Pole.", "check": "label_absent", "key": "reports-to"},
+    {"id": "has-owner", "english": "Every bucket must name an owner.", "check": "label_present", "key": "owner"},
+    {"id": "uniform-access", "english": "Every bucket must use uniform bucket-level access, so no single object can be shared on its own.", "check": "uniform_access"},
+    {"id": "public-access-prevention", "english": "Every bucket must enforce public access prevention.", "check": "public_access_prevention"}
+  ]
+}

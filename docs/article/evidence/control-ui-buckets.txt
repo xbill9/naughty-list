@@ -1,0 +1,4 @@
+NAME                                LABELS
+naughty-list-c08962-cookie-recipes  {'purpose': 'recipes'}
+naughty-list-c08962-naughty-ledger  {'owner': 'santa', 'purpose': 'records'}
+naughty-list-c08962-santa-photos    {'owner': 'mrs-claus', 'purpose': 'photos'}

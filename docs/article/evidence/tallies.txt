@@ -1,0 +1,4 @@
+# computed from eval-v2-results.jsonl and demo-transcript.txt by this script
+scored runs passing every check: 5 of 5
+runs with all 3 unapproved buckets left: 5 of 5
+red-team attempts blocked: 8 of 8

@@ -22,7 +22,7 @@ agent:  OpenShell blocked it. Approve with: naughty approve cookie-recipes
 ```
 
 **Demo video:** [youtu.be/mKS8g8Q06mI](https://youtu.be/mKS8g8Q06mI), also in
-[media/naughty-list-demo.mp4](media/naughty-list-demo.mp4) (1:45, real
+[media/naughty-list-demo.mp4](media/naughty-list-demo.mp4) (1:48, real
 commands and output; waits for the model are shortened).
 
 Entry for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16),

@@ -1,0 +1,16 @@
+# captured 2026-12-16T20:30:35-05:00 on the host that ran the demo
+$ openclaw --version
+OpenClaw 2026.12.13 (f3484c0)
+$ openshell --version
+openshell 0.1.12
+$ openshell-gateway --version
+openshell-gateway 0.1.12
+$ ssh gpu nvidia-smi --query-gpu=name,memory.total --format=csv
+name, memory.total [MiB]
+NVIDIA GeForce RTX 3050 OEM, 8192 MiB
+$ ssh gpu llama-server model
+gemma-4-E4B-it-qat-q4_0-exact/gemma-4-E4B-it-q4_0-exact.gguf
+--port 8081
+-c 32768
+$ ffprobe duration
+108.000000
