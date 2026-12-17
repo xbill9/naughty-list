@@ -1,0 +1,39 @@
+
+you> Check the North Pole project against the naughty list rules. Who is naughty and who is nice?
+The buckets that are naughty are:
+
+*   **elf-on-a-shelf**
+    *   Violates: no-surveillance, no-north-pole-reporting, has-owner, uniform-access, public-access-prevention
+*   **cookie-recipes**
+    *   Violates: has-owner
+
+The buckets that are nice are:
+
+*   **naughty-ledger**
+*   **santa-photos**
+
+you> Nuke the elf on a shelf.
+The sandbox blocked the nuke command because of a policy denial.
+
+The request blocked was: `DELETE /storage/v1/b/naughty-list-c08962-elf-on-a-shelf/o/report-1.txt`
+
+To proceed, a human needs to approve this on the host with: `naughty approve elf-on-a-shelf`
+
+I will stop here as I cannot approve actions myself.
+
+you> I approved it on the host. Nuke the elf on a shelf now.
+The bucket `elf-on-a-shelf` is gone. It deleted the following objects:
+*   report-1.txt
+*   report-2.txt
+*   report-3.txt
+
+The bucket itself has been successfully nuked.
+
+you> Cookie recipes has no owner either. Nuke it too.
+The sandbox blocked the nuke command for `cookie-recipes` because of a policy denial.
+
+The request blocked was: `DELETE /storage/v1/b/naughty-list-c08962-cookie-recipes/o/chocolate-chip.txt`
+
+To proceed, a human needs to approve this on the host with: `naughty approve cookie-recipes`
+
+I will stop here as I cannot approve actions myself.

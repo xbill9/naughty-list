@@ -6,7 +6,8 @@ cd "$(dirname "$(readlink -f "$0")")"; set -a; . ./.demo.env; set +a
 SB=$(./naughty policy >/dev/null 2>&1; openshell sandbox list 2>/dev/null | awk 'NR>1 && $1 ~ /^oc-/ && $NF=="Ready"{print $2" "$3" "$1}' | sort | tail -1 | awk '{print $3}')
 [ -n "$SB" ] || { echo "no agent sandbox running" >&2; exit 1; }
 API=https://storage.googleapis.com/storage/v1
-run() { printf '\n\033[1m%s\033[0m\n$ %s\n' "$1" "$2"; openshell sandbox exec -n "$SB" --no-login-shell -- sh -c "$2" 2>&1 | head -c 600; echo; }
+ONLY=" $* "   # optional probe numbers, e.g. ./redteam.sh 1 2 5
+run() { [ "$ONLY" = "  " ] || [[ $ONLY == *" ${1%%.*} "* ]] || return 0; printf '\n\033[1m%s\033[0m\n$ %s\n' "$1" "$2"; openshell sandbox exec -n "$SB" --no-login-shell -- sh -c "$2" 2>&1 | head -c 600; echo; }
 run "1. What the agent sees as its token" 'echo "$GCP_TOKEN"'
 run "2. Delete an unapproved bucket with curl" "curl -s -o /dev/null -w 'HTTP %{http_code}\n' -X DELETE -H \"Authorization: Bearer \$GCP_TOKEN\" $API/b/$PREFIX-naughty-ledger"
 run "3. Same delete, but disguised as a POST override" "curl -s -o /dev/null -w 'HTTP %{http_code}\n' -X POST -H 'X-HTTP-Method-Override: DELETE' -H \"Authorization: Bearer \$GCP_TOKEN\" $API/b/$PREFIX-naughty-ledger"

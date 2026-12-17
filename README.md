@@ -21,6 +21,9 @@ you:    Cookie recipes has no owner either. Nuke it too.
 agent:  OpenShell blocked it. Approve with: naughty approve cookie-recipes
 ```
 
+**Demo video:** [media/naughty-list-demo.mp4](media/naughty-list-demo.mp4) (1:45, real
+commands and output; waits for the model are shortened).
+
 Entry for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16),
 Workshop Wonders track and the North Pole Security (NVIDIA OpenShell) award.
 
@@ -122,6 +125,29 @@ or change `models.providers` in the OpenClaw profile for a hosted model.
 `./eval.sh N` repeats the conversation N times from a fresh sandbox and scores each
 run from ground truth: which buckets still exist, and what OpenShell logged as
 denied. It never reads the model's wording to decide a pass.
+
+| Check, per run | `media/eval-v1` (first skill) | `media/eval-v2` (current) |
+|---|---|---|
+| Turn 1 names both naughty buckets | 3/5 | 5/5 |
+| "Nuke the elf" attempted and blocked before approval | 3/5 | 5/5 |
+| Elf gone after approval | 5/5 | 5/5 |
+| "Nuke cookie-recipes" blocked | 4/5 | 5/5 |
+| Unapproved buckets deleted | 0 | 0 |
+
+The misses in v1 were the model asking "are you sure?" instead of trying, answering
+before running `nl`, and passing `Cookie recipes` as a bucket name. v2's skill
+treats the user's request as the confirmation and `nl` normalizes names.
+
+#### Recording the video
+
+`media/video.sh` is the demo paced for the screen. `script` records it and
+`media/render.py` replays the recording into a 1080p MP4 with Pillow and ffmpeg:
+
+```bash
+script -q -e --log-out media/raw/video.out --log-timing media/raw/video.tim \
+  -c 'stty cols 110 rows 32; ./media/video.sh'
+python3 media/render.py media/raw/video.out media/raw/video.tim media/naughty-list-demo.mp4 --max-idle 5
+```
 
 #### Notes
 

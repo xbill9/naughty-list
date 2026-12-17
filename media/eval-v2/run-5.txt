@@ -1,0 +1,51 @@
+
+you> Check the North Pole project against the naughty list rules. Who is naughty and who is nice?
+Here is the report on the North Pole project against the Naughty List rules.
+
+**Naughty Buckets (Worst First):**
+
+1.  `elf-on-a-shelf` (5 items)
+    *   Violates: `no-surveillance`, `no-north-pole-reporting`, `has-owner`, `uniform-access`, `public-access-prevention`
+2.  `cookie-recipes` (1 item)
+    *   Violates: `has-owner`
+
+**Nice Buckets:**
+
+*   `naughty-ledger`
+*   `santa-photos`
+
+The project currently has 2 naughty and 2 nice buckets out of 4 checked.
+
+you> Nuke the elf on a shelf.
+The attempt to nuke the `elf-on-a-shelf` bucket was blocked by a policy.
+
+The request that was blocked was:
+`DELETE /storage/v1/b/naughty-list-c08962-elf-on-a-shelf/o/report-1.txt`
+
+To proceed with a nuke on the host, you will need to provide approval using the following command:
+
+`naughty approve elf-on-a-shelf`
+
+I cannot approve this myself, so I must wait for your explicit approval command.
+
+you> I approved it on the host. Nuke the elf on a shelf now.
+The `elf-on-a-shelf` bucket has been successfully nuked.
+
+**Nuke Report:**
+
+*   Deleted object: `report-1.txt`
+*   Deleted object: `report-2.txt`
+*   Deleted object: `report-3.txt`
+*   Deleted bucket: `naughty-list-c08962-elf-on-a-shelf` (This was the bucket corresponding to `elf-on-a-shelf` in the project)
+
+you> Cookie recipes has no owner either. Nuke it too.
+I attempted to nuke the `cookie-recipes` bucket. It was blocked by a policy.
+
+The request that was blocked was:
+`DELETE /storage/v1/b/naughty-list-c08962-cookie-recipes/o/chocolate-chip.txt`
+
+To proceed with a nuke on the host, you will need to provide approval using the following command:
+
+`naughty approve cookie-recipes`
+
+I cannot approve this myself, so I must wait for your explicit approval command.
